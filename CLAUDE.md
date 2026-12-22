@@ -212,6 +212,7 @@ supabase.from("leads").update({ first_name, last_name, email, phone, message, so
 Whitelists de referencia por tabla:
 - `leads` (dashboard PATCH): `first_name, last_name, email, phone, message, source, assigned_to, scheduled_at` — **excluir `stage_id`** (va por `/stage` con comentario obligatorio)
 - `leads` / `agency_leads` (admin PATCH): agregar `stage_id`
+- `assigned_to` en leads: además de la whitelist, validar permiso y contexto con `src/lib/auth/leadAssignment.ts` (ver "Responsable del lead")
 - `lead_stages` / `agency_stages`: `name, color, position, is_final, is_lost`
 - `custom_lead_fields`: `nombre, tipo, obligatorio, orden`
 - `lead_field_definitions`: `name, label, type, options, required, position`
@@ -681,6 +682,24 @@ for (const act of recentActivities || []) {
 }
 // Adjuntar al mapear leads: { ...l, last_comment: lastCommentMap[l.id] ?? null }
 ```
+
+### Responsable del lead (`assigned_to`)
+- Es independiente del responsable de las tareas. Columnas ya existentes: `agency_leads.assigned_to` y `leads.assigned_to` (sin migración ni cambios de RLS)
+- **Detalle** (`LeadDetailPanel`): "Asignado a" es un selector con opción "Sin asignar" si `canAssign={true}` (default `false` → solo muestra el nombre). Actualización optimista: si la API falla, vuelve al valor anterior y muestra el error
+- **Kanban** (`LeadCard`): origen y responsable van en una fila bajo el nombre del lead. Nombre largo recortado con `title` completo; sin responsable muestra "Sin asignar" en gris. La vista móvil (`LeadsTable`) no muestra al responsable
+- **Reglas en el servidor**: `src/lib/auth/leadAssignment.ts`
+
+| Contexto | Ruta PATCH | Puede reasignar | Asignables |
+|----------|-----------|-----------------|------------|
+| `/admin/leads` | `/api/admin/agency/leads/[id]` | `super_admin` | `super_admin` y `agency_member` |
+| `/admin/companies/[id]/leads` | `/api/admin/companies/[id]/leads/[leadId]` | `super_admin` | Usuarios de esa empresa |
+| `/dashboard/leads` | `/api/leads/[id]` | `company_admin`, y `super_admin` al impersonar | Usuarios de la empresa de la sesión |
+
+- Si llega `assigned_to` (incluido `null`): 403 sin permiso, 400 si el usuario no es del contexto. Los demás campos del PATCH conservan sus permisos anteriores
+- Los POST de creación validan el contexto del asignado, pero no restringen quién puede elegirlo (un `seller` puede asignar al crear)
+- Asignar **no** cambia quién ve el lead: ni el dashboard ni la RLS filtran leads por responsable, y `can_view_all_leads` solo filtra tareas
+- Reasignar no genera historial ni notificación (`notifications.type` solo admite `task_assigned` y `task_due`)
+- **Limitaciones conocidas**: la RLS de `leads` permite a un `seller` cambiar `assigned_to` llamando directo a Supabase, sin pasar por la API (cerrarlo requiere SQL); un `agency_member` puede ser responsable en `/admin/leads`, pero no puede abrir ese módulo (exclusivo de `super_admin`)
 
 ### Scroll horizontal en kanban
 - Patrón correcto: wrapper exterior con `overflow-x-auto w-full`, flex interno con `min-w-max`
