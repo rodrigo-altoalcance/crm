@@ -146,7 +146,7 @@ export function AgencyOrganizationForm({ settings }: Props) {
               id="agency_name"
               value={form.agency_name}
               onChange={(e) => set("agency_name", e.target.value)}
-              placeholder="Alto Alcance"
+              placeholder="Funnel Flow"
             />
           </div>
           <div className="space-y-1.5">
@@ -174,7 +174,7 @@ export function AgencyOrganizationForm({ settings }: Props) {
               type="url"
               value={form.agency_website}
               onChange={(e) => set("agency_website", e.target.value)}
-              placeholder="https://altoalcance.cl"
+              placeholder="https://funnelflow.cl"
             />
           </div>
           <Button type="submit" disabled={loading}>

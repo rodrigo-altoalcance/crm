@@ -7,6 +7,7 @@ import {
   LayoutDashboard, Building2, Users, CreditCard, Zap,
   Settings, Mail, LogOut, ChevronRight, UserCog, CheckSquare,
 } from "lucide-react"
+import { BrandLogo } from "@/components/shared/BrandLogo"
 import { createClient } from "@/lib/supabase/client"
 import { useRouter } from "next/navigation"
 import type { Role } from "@/types/database"
@@ -38,15 +39,8 @@ export function AdminSidebar({ role }: AdminSidebarProps) {
   return (
     <aside className="w-64 flex-shrink-0 bg-slate-900 flex flex-col h-screen sticky top-0">
       <div className="px-6 py-5 border-b border-slate-800">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center flex-shrink-0">
-            <Zap className="w-4 h-4 text-white" />
-          </div>
-          <div>
-            <p className="text-sm font-semibold text-white leading-none">Alto Alcance</p>
-            <p className="text-xs text-slate-400 mt-0.5">Panel Admin</p>
-          </div>
-        </div>
+        <BrandLogo />
+        <p className="text-xs text-slate-400 mt-2">Panel Admin</p>
       </div>
 
       <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">

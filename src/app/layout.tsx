@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-  title: "Alto Alcance CRM",
-  description: "Plataforma CRM de Alto Alcance",
+  title: "Funnel Flow CRM",
+  description: "Plataforma CRM de Funnel Flow",
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
