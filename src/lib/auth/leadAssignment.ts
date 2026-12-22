@@ -22,3 +22,25 @@ export async function isAgencyAssignee(client: SupabaseClient, userId: unknown):
     .maybeSingle()
   return !!data
 }
+
+// ── B) Leads de una empresa desde el panel admin (/admin/companies/[id]/leads) ──
+
+export function canAssignCompanyLeadFromAdmin(profile: Profile | null): boolean {
+  return profile?.role === "super_admin"
+}
+
+/** Compartida por B y C: el responsable debe pertenecer a la empresa del lead. */
+export async function isCompanyAssignee(
+  client: SupabaseClient,
+  userId: unknown,
+  companyId: string
+): Promise<boolean> {
+  if (typeof userId !== "string" || !userId) return false
+  const { data } = await client
+    .from("profiles")
+    .select("id")
+    .eq("id", userId)
+    .eq("company_id", companyId)
+    .maybeSingle()
+  return !!data
+}

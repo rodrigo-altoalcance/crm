@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { getProfile } from "@/lib/auth/getProfile"
 import { isAgencyStaff } from "@/lib/auth/roles"
+import { canAssignCompanyLeadFromAdmin } from "@/lib/auth/leadAssignment"
 import { notFound, redirect } from "next/navigation"
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
@@ -95,6 +96,7 @@ export default async function AdminCompanyLeadDetailPage({
             closedRedirectPath={`/admin/companies/${companyId}/leads`}
             customFields={customFields || []}
             initialFieldValues={initialFieldValues}
+            canAssign={canAssignCompanyLeadFromAdmin(profile)}
           />
         </div>
 

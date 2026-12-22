@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { getProfile } from "@/lib/auth/getProfile"
+import { isCompanyAssignee } from "@/lib/auth/leadAssignment"
 
 export async function GET(
   _request: Request,
@@ -36,6 +37,10 @@ export async function POST(
   const { first_name, last_name, email, phone, message, source, stage_id, assigned_to, scheduled_at } = body
 
   const admin = createAdminClient()
+  if (assigned_to && !(await isCompanyAssignee(admin, assigned_to, companyId))) {
+    return NextResponse.json({ error: "El responsable debe ser un usuario de esta empresa" }, { status: 400 })
+  }
+
   const { data: lead, error } = await admin
     .from("leads")
     .insert({ company_id: companyId, first_name, last_name, email, phone, message, source: source || "manual", stage_id, assigned_to, scheduled_at: scheduled_at || null })

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { getProfile } from "@/lib/auth/getProfile"
+import { canAssignCompanyLeadFromAdmin, isCompanyAssignee } from "@/lib/auth/leadAssignment"
 
 export async function GET(
   _request: Request,
@@ -37,6 +38,14 @@ export async function PATCH(
   const body = await request.json()
   const { first_name, last_name, email, phone, message, source, assigned_to, scheduled_at, stage_id } = body
   const admin = createAdminClient()
+
+  if (assigned_to !== undefined && !canAssignCompanyLeadFromAdmin(profile)) {
+    return NextResponse.json({ error: "No tienes permiso para cambiar el responsable" }, { status: 403 })
+  }
+  if (assigned_to !== undefined && assigned_to !== null && !(await isCompanyAssignee(admin, assigned_to, companyId))) {
+    return NextResponse.json({ error: "El responsable debe ser un usuario de esta empresa" }, { status: 400 })
+  }
+
   const { data, error } = await admin
     .from("leads")
     .update({ first_name, last_name, email, phone, message, source, assigned_to, scheduled_at, stage_id, updated_at: new Date().toISOString() })
