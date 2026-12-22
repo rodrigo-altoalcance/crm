@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { getProfile } from "@/lib/auth/getProfile"
+import { isAgencyAssignee } from "@/lib/auth/leadAssignment"
 
 export async function GET() {
   const supabase = await createClient()
@@ -35,6 +36,10 @@ export async function POST(request: Request) {
   }
 
   const admin = createAdminClient()
+  if (assigned_to && !(await isAgencyAssignee(admin, assigned_to))) {
+    return NextResponse.json({ error: "El responsable debe ser un usuario de la agencia" }, { status: 400 })
+  }
+
   const { data: lead, error } = await admin
     .from("agency_leads")
     .insert({

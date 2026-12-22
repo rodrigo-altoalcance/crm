@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { getProfile } from "@/lib/auth/getProfile"
+import { canAssignAgencyLead, isAgencyAssignee } from "@/lib/auth/leadAssignment"
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -33,6 +34,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const body = await request.json()
   const { first_name, last_name, email, phone, message, source, assigned_to, scheduled_at, stage_id } = body
   const admin = createAdminClient()
+
+  if (assigned_to !== undefined && !canAssignAgencyLead(profile)) {
+    return NextResponse.json({ error: "No tienes permiso para cambiar el responsable" }, { status: 403 })
+  }
+  if (assigned_to !== undefined && assigned_to !== null && !(await isAgencyAssignee(admin, assigned_to))) {
+    return NextResponse.json({ error: "El responsable debe ser un usuario de la agencia" }, { status: 400 })
+  }
+
   const { data, error } = await admin
     .from("agency_leads")
     .update({ first_name, last_name, email, phone, message, source, assigned_to, scheduled_at, stage_id, updated_at: new Date().toISOString() })

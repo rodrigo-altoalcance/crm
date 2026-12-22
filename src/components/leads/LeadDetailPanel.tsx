@@ -25,7 +25,11 @@ interface LeadDetailPanelProps {
   closedRedirectPath?: string
   customFields?: CustomLeadField[]
   initialFieldValues?: Record<string, string>
+  /** Muestra el selector de responsable. El servidor valida el permiso igualmente. */
+  canAssign?: boolean
 }
+
+const UNASSIGNED = "unassigned"
 
 const sourceLabels: Record<string, string> = {
   meta: "Meta",
@@ -33,7 +37,7 @@ const sourceLabels: Record<string, string> = {
   manual: "Manual",
 }
 
-export function LeadDetailPanel({ lead, stages, teamMembers, profile, apiPrefix = "/api", closedRedirectPath = "/dashboard/clients", customFields = [], initialFieldValues = {} }: LeadDetailPanelProps) {
+export function LeadDetailPanel({ lead, stages, teamMembers, profile, apiPrefix = "/api", closedRedirectPath = "/dashboard/clients", customFields = [], initialFieldValues = {}, canAssign = false }: LeadDetailPanelProps) {
   const router = useRouter()
   const [closingLead, setClosingLead] = useState(false)
   const [fieldValues, setFieldValues] = useState<Record<string, string>>(initialFieldValues)
@@ -59,6 +63,15 @@ export function LeadDetailPanel({ lead, stages, teamMembers, profile, apiPrefix 
     return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`
   })
   const [savingScheduled, setSavingScheduled] = useState(false)
+  const [assignedId, setAssignedId] = useState<string | null>(lead.assigned_to)
+  const [savingAssigned, setSavingAssigned] = useState(false)
+
+  // El responsable actual se incluye aunque ya no esté entre los asignables
+  const currentAssignee = lead.assigned_profile
+  const assigneeOptions = currentAssignee && !teamMembers.some((m) => m.id === currentAssignee.id)
+    ? [currentAssignee, ...teamMembers]
+    : teamMembers
+  const assignee = assignedId ? assigneeOptions.find((m) => m.id === assignedId) : undefined
 
   const closePerm = canCloseLead(profile)
   const currentStage = stages.find((s) => s.id === currentStageId)
@@ -138,6 +151,35 @@ export function LeadDetailPanel({ lead, stages, teamMembers, profile, apiPrefix 
       toast.error("Error al guardar la fecha")
     }
     setSavingScheduled(false)
+  }
+
+  async function saveAssigned(value: string) {
+    const previous = assignedId
+    const next = value === UNASSIGNED ? null : value
+    if (next === previous) return
+
+    setAssignedId(next)
+    setSavingAssigned(true)
+    try {
+      const res = await fetch(`${apiPrefix}/leads/${lead.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ assigned_to: next }),
+      })
+      if (res.ok) {
+        toast.success(next ? "Responsable actualizado" : "Lead sin responsable")
+        router.refresh()
+      } else {
+        const data = await res.json().catch(() => ({}))
+        setAssignedId(previous)
+        toast.error(data.error || "Error al cambiar el responsable")
+      }
+    } catch {
+      setAssignedId(previous)
+      toast.error("Error de red al cambiar el responsable")
+    } finally {
+      setSavingAssigned(false)
+    }
   }
 
   function startEditField(field: CustomLeadField) {
@@ -254,12 +296,24 @@ export function LeadDetailPanel({ lead, stages, teamMembers, profile, apiPrefix 
 
             <div className="space-y-1.5">
               <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Asignado a</p>
-              {(lead as any).assigned_profile ? (
+              {canAssign ? (
+                <Select value={assignedId ?? UNASSIGNED} onValueChange={saveAssigned} disabled={savingAssigned}>
+                  <SelectTrigger aria-label="Asignado a">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={UNASSIGNED}>Sin asignar</SelectItem>
+                    {assigneeOptions.map((member) => (
+                      <SelectItem key={member.id} value={member.id}>{member.full_name || "Sin nombre"}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : assignee ? (
                 <div className="flex items-center gap-2">
                   <Avatar className="w-7 h-7">
-                    <AvatarFallback className="text-xs">{(lead as any).assigned_profile.full_name?.charAt(0)}</AvatarFallback>
+                    <AvatarFallback className="text-xs">{assignee.full_name?.charAt(0)}</AvatarFallback>
                   </Avatar>
-                  <span className="text-sm">{(lead as any).assigned_profile.full_name}</span>
+                  <span className="text-sm">{assignee.full_name}</span>
                 </div>
               ) : (
                 <span className="text-sm text-slate-400">Sin asignar</span>
