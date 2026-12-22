@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { cookies } from "next/headers"
 import { createClient } from "@/lib/supabase/server"
 import { getProfile } from "@/lib/auth/getProfile"
+import { isCompanyAssignee } from "@/lib/auth/leadAssignment"
 import { isAgencyStaff } from "@/lib/auth/roles"
 
 export async function GET(request: Request) {
@@ -42,6 +43,10 @@ export async function POST(request: Request) {
 
   const body = await request.json()
   const { first_name, last_name, email, phone, message, source, stage_id, assigned_to } = body
+
+  if (assigned_to && !(await isCompanyAssignee(supabase, assigned_to, companyId))) {
+    return NextResponse.json({ error: "El responsable debe ser un usuario de esta empresa" }, { status: 400 })
+  }
 
   const { data: lead, error } = await supabase
     .from("leads")

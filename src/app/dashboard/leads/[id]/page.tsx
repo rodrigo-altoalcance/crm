@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { getProfile } from "@/lib/auth/getProfile"
 import { isAgencyStaff } from "@/lib/auth/roles"
+import { canAssignDashboardLead } from "@/lib/auth/leadAssignment"
 import { cookies } from "next/headers"
 import { notFound, redirect } from "next/navigation"
 import Link from "next/link"
@@ -52,6 +53,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
             profile={profile}
             customFields={customFields || []}
             initialFieldValues={initialFieldValues}
+            canAssign={canAssignDashboardLead(profile)}
           />
         </div>
 

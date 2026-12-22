@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { cookies } from "next/headers"
 import { createClient } from "@/lib/supabase/server"
 import { getProfile } from "@/lib/auth/getProfile"
+import { canAssignDashboardLead, isCompanyAssignee } from "@/lib/auth/leadAssignment"
 import { isAgencyStaff } from "@/lib/auth/roles"
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -39,6 +40,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   const body = await request.json()
   const { first_name, last_name, email, phone, message, source, assigned_to, scheduled_at } = body
+
+  if (assigned_to !== undefined && !canAssignDashboardLead(profile)) {
+    return NextResponse.json({ error: "No tienes permiso para cambiar el responsable" }, { status: 403 })
+  }
+  if (assigned_to !== undefined && assigned_to !== null && !(await isCompanyAssignee(supabase, assigned_to, companyId))) {
+    return NextResponse.json({ error: "El responsable debe ser un usuario de esta empresa" }, { status: 400 })
+  }
 
   const { data, error } = await supabase
     .from("leads")

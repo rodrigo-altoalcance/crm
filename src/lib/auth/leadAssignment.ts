@@ -44,3 +44,10 @@ export async function isCompanyAssignee(
     .maybeSingle()
   return !!data
 }
+
+// ── C) Leads desde el portal de la empresa (/dashboard/leads) ──
+
+/** super_admin solo llega aquí impersonando; la empresa sale siempre de la sesión. */
+export function canAssignDashboardLead(profile: Profile | null): boolean {
+  return profile?.role === "company_admin" || profile?.role === "super_admin"
+}
