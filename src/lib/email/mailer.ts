@@ -1,6 +1,6 @@
 import { Resend } from "resend"
 
-const FROM = "Alto Alcance CRM <noreply@altoalcance.cl>"
+const FROM = "Funnel Flow <noreply@funnelflow.cl>"
 
 function getResend(): Resend {
   const key = process.env.RESEND_API_KEY

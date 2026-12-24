@@ -19,7 +19,7 @@ function clearStateCookie(response: NextResponse): NextResponse {
 }
 
 export async function GET(request: Request) {
-  const origin = process.env.NEXT_PUBLIC_SITE_URL || "https://crm.altoalcance.cl"
+  const origin = process.env.NEXT_PUBLIC_SITE_URL || "https://crm.funnelflow.cl"
   const fallbackRedirect = `${origin}/dashboard/settings/integrations`
 
   const { searchParams } = new URL(request.url)

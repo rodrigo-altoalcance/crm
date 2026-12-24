@@ -6,7 +6,7 @@ const SUSPENDED_PATH = "/cuenta-suspendida"
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
-  const origin = process.env.NEXT_PUBLIC_SITE_URL || "https://crm.altoalcance.cl"
+  const origin = process.env.NEXT_PUBLIC_SITE_URL || "https://crm.funnelflow.cl"
 
   const { supabase, user, supabaseResponse } = await updateSession(request)
 

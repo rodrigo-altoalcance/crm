@@ -16,10 +16,10 @@ export async function POST(request: Request) {
   try {
     await sendEmail({
       to,
-      subject: "Test de configuración — Alto Alcance CRM",
+      subject: "Test de configuración — Funnel Flow",
       html: `
         <p>Si estás viendo esto, el envío de emails está correctamente configurado.</p>
-        <p>Remitente: <strong>Alto Alcance CRM &lt;noreply@altoalcance.cl&gt;</strong></p>
+        <p>Remitente: <strong>Funnel Flow &lt;noreply@funnelflow.cl&gt;</strong></p>
         <p>Fecha: ${new Date().toLocaleString("es-CL")}</p>
       `,
     })

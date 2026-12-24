@@ -23,8 +23,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   const settingsMap = Object.fromEntries((settings || []).map((s: any) => [s.key, s.value]))
-  const agencyEmail = settingsMap.agency_email || "noreply@altoalcance.cl"
-  const agencyName = settingsMap.agency_name || "Alto Alcance CRM"
+  const agencyEmail = settingsMap.agency_email || "noreply@funnelflow.cl"
+  const agencyName = settingsMap.agency_name || "Funnel Flow"
 
   const nextPaymentDate = company.next_payment_date
     ? formatDate(company.next_payment_date)
