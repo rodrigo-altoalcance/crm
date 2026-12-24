@@ -117,6 +117,7 @@ src/
 │       │   └── column-preferences/  # Preferencias columnas por usuario
 │       ├── webhook/leads/[token]/   # Público — Make.com (empresa)
 │       ├── webhook/agency/[token]/  # Público — Make.com (agencia)
+│       ├── auth/password-recovery/  # POST público — envía enlace de recuperación (límite de intentos)
 │       ├── notifications/       # GET lista, PATCH read, PATCH read-all
 │       │   └── [id]/read/
 │       ├── cron/
@@ -138,6 +139,7 @@ src/
     ├── email/mailer.ts         # sendEmail({ to, subject, html }) — usa RESEND_API_KEY
     ├── email/welcome.ts        # sendWelcomeEmail({ to, companyName, verificationLink }) — usa template de BD
     ├── email/invitation.ts     # sendInvitationEmail({ to, inviteeName, companyName, inviteLink }) — usa template BD
+    ├── email/recovery.ts       # sendRecoveryEmail({ to, userName, recoveryLink }) — usa template BD
     └── utils.ts                # cn(), formatCLP(), formatDate(), formatScheduledAt(), toSnakeCase()
 ```
 
@@ -308,12 +310,13 @@ webhook_tokens               id, company_id, token(uuid), name, field_mapping(js
 lead_field_definitions       id, company_id, name, label, type, options(jsonb), position
 client_records               id, lead_id, company_id, title, description, type, record_date
 payments                     id, company_id, amount, currency, paid_at (super_admin only)
-email_templates              id, name, subject, body_html, type('billing'|'welcome'|'invitation'), is_default
+email_templates              id, name, subject, body_html, type('billing'|'welcome'|'invitation'|'recovery'), is_default
 crm_settings                 key, value  (agency_name, agency_email)
 agency_leads                 id, stage_id, first_name, last_name, email, phone, source, message, custom_fields(jsonb), assigned_to, scheduled_at(timestamptz), created_at, updated_at
 agency_stages                id, name, color, position, is_final, is_lost
 agency_lead_activities       id, lead_id, user_id, type, description, metadata(jsonb)
 agency_tasks                 id, lead_id, title, priority, status, assigned_to, due_date
+password_reset_attempts      id, email_hash, ip_hash, created_at (solo service_role)
 notifications                id, user_id(FK→auth.users CASCADE), type('task_assigned'|'task_due'), title, body, related_task_id(UUID soft ref), read_at(timestamptz), created_at
 custom_lead_fields           id, context('agency'|'company'), company_id(null si agencia), nombre, tipo('texto'|'numero'|'fecha'), obligatorio, orden, created_at
 custom_lead_field_values     id, field_id(FK→custom_lead_fields), lead_id(UUID sin FK), valor, created_at
@@ -345,10 +348,12 @@ await sendEmail({ to: "...", subject: "...", html: "..." })
 - `email_templates.type = 'billing'` — templates de cobranza, editables desde `/admin/settings/emails`
 - `email_templates.type = 'welcome'` — template de bienvenida legacy, **uno por defecto** (`is_default=true`)
 - `email_templates.type = 'invitation'` — template de invitación, **uno por defecto** (`is_default=true`) — migración `005`
+- `email_templates.type = 'recovery'` — template de recuperación de contraseña, **uno por defecto** (`is_default=true`) — migración `016`
 - El `EmailTemplateForm` muestra variables según el tipo:
   - `billing` → `{{cliente_nombre}}`, `{{monto}}`, `{{fecha_vencimiento}}`, `{{agencia_nombre}}`, `{{agencia_email}}`
   - `welcome` → `{{nombre_empresa}}`, `{{email}}`, `{{link_verificacion}}`
   - `invitation` → `{{nombre_invitado}}`, `{{nombre_empresa}}`, `{{link_invitacion}}`
+  - `recovery` → `{{nombre_usuario}}`, `{{link_recuperacion}}`
 
 ### Flujo de invitación (equipo y usuarios empresa)
 ```typescript
@@ -416,13 +421,19 @@ PATCH/DELETE /api/admin/companies/[id]/team/[userId] → editar permisos / elimi
 
 ## Recuperación de contraseña
 
-Flujo completo implementado con Supabase Auth:
+El correo lo arma y envía el CRM (no Supabase), con template editable en `/admin/settings/emails`. Compartido por admin y dashboard.
 
 1. Link "¿Olvidaste tu contraseña?" en `LoginForm.tsx` → `/recuperar-contrasena`
-2. `/recuperar-contrasena` — el usuario ingresa su email → llama `supabase.auth.resetPasswordForEmail(email, { redirectTo: origin + "/nueva-contrasena" })` → Supabase envía email con link
-3. `/nueva-contrasena` — detecta el token via `onAuthStateChange("PASSWORD_RECOVERY")` → usuario ingresa nueva contraseña → llama `supabase.auth.updateUser({ password })`
+2. La página llama a `POST /api/auth/password-recovery` (pública, body `{ email }`):
+   - Límite de intentos con la función `register_password_reset_attempt` (3 por correo y 10 por IP cada hora). La tabla `password_reset_attempts` guarda solo hashes HMAC; únicamente `service_role` accede
+   - Responde igual exista o no el correo. El usuario se busca dentro de `after()`, ya enviada la respuesta, para no revelarlo por tiempo
+   - `generateLink({ type: "recovery" })` + `sendRecoveryEmail()` (`src/lib/email/recovery.ts`, template `type = 'recovery'`)
+3. El enlace es `/nueva-contrasena#token_hash=...`. El token va en el fragmento para que no llegue a los logs del servidor, y funciona en cualquier dispositivo
+4. `/nueva-contrasena` canjea el token con `verifyOtp` recién al guardar (los antivirus que abren enlaces no lo gastan) → `updateUser({ password })` → `signOut()` de todas las sesiones → `/login`
 
-**Configuración requerida en Supabase:** agregar `https://crm.funnelflow.cl/nueva-contrasena` en **Authentication → URL Configuration → Redirect URLs**.
+- Nunca registrar enlaces, tokens ni correos en los logs de este flujo
+- `/nueva-contrasena` también acepta `?code=` (correos enviados por Supabase con `resetPasswordForEmail`), que solo funciona en el navegador donde se pidió. Los enlaces enviados desde el panel de Supabase (`#access_token`) no funcionan
+- Supabase tiene SMTP propio (Resend, `noreply@funnelflow.cl`) solo como respaldo: su correo integrado entrega únicamente a miembros de la organización
 
 Ambas rutas son accesibles sin autenticación — el `proxy.ts` solo bloquea `/`, `/admin/*` y `/dashboard/*` para usuarios no autenticados.
 
@@ -846,6 +857,7 @@ Header con nombre, StatusBadge, fee mensual, y botones de acceso rápido:
 | 011 | agency_client_activities — historial de actividades por empresa cliente |
 | 014 | agency_member role — CHECK constraint, is_agency_staff(), políticas RLS actualizadas |
 | 015 | Elimina CHECK constraint `leads_source_check` — `leads.source` queda como texto libre |
+| 016 | Recuperación de contraseña: template `recovery`, tabla `password_reset_attempts` y función `register_password_reset_attempt` |
 
 ## Sistema de notificaciones in-app
 
