@@ -7,9 +7,9 @@
 - **Supabase** (PostgreSQL + Auth + RLS) — proyecto `gjpixwdfxglekkkapklt`
 - **Tailwind CSS v4** + shadcn/ui manual (sin CLI de red)
 - **@supabase/ssr 0.10.3** — cliente server en `src/lib/supabase/server.ts`, browser en `client.ts`
-- **Resend 6.x** — mailer base en `src/lib/email/mailer.ts`, remitente fijo `Alto Alcance CRM <noreply@altoalcance.cl>`, clave en `RESEND_API_KEY`
+- **Resend 6.x** — mailer base en `src/lib/email/mailer.ts`, remitente fijo `Funnel Flow <noreply@funnelflow.cl>`, clave en `RESEND_API_KEY`
 - **Sonner** para toasts, **@hello-pangea/dnd** para Kanban
-- **Deploy**: Vercel (`crm.altoalcance.cl`) conectado a `rodrigo-altoalcance/crm` rama `main`
+- **Deploy**: Vercel (`crm.funnelflow.cl`) conectado a `rodrigo-altoalcance/crm` rama `main`
 
 ## Roles
 | Rol | Acceso |
@@ -262,7 +262,7 @@ La cookie solo se lee en server components (`cookies()` de `next/headers`) — n
 NextResponse.redirect(new URL("/login", request.url))
 
 // ✅ Origen fijo
-const origin = process.env.NEXT_PUBLIC_SITE_URL || "https://crm.altoalcance.cl"
+const origin = process.env.NEXT_PUBLIC_SITE_URL || "https://crm.funnelflow.cl"
 NextResponse.redirect(new URL("/login", origin))
 ```
 
@@ -334,7 +334,7 @@ agency_client_activities     id, company_id(FK→companies CASCADE), user_id(FK�
 import { sendEmail } from "@/lib/email/mailer"
 await sendEmail({ to: "...", subject: "...", html: "..." })
 ```
-- Remitente siempre fijo: `Alto Alcance CRM <noreply@altoalcance.cl>`
+- Remitente siempre fijo: `Funnel Flow <noreply@funnelflow.cl>`
 - Variable de entorno: `RESEND_API_KEY` (en `.env.local` local y en Vercel)
 - Lanza error descriptivo si la key no está configurada
 
@@ -422,7 +422,7 @@ Flujo completo implementado con Supabase Auth:
 2. `/recuperar-contrasena` — el usuario ingresa su email → llama `supabase.auth.resetPasswordForEmail(email, { redirectTo: origin + "/nueva-contrasena" })` → Supabase envía email con link
 3. `/nueva-contrasena` — detecta el token via `onAuthStateChange("PASSWORD_RECOVERY")` → usuario ingresa nueva contraseña → llama `supabase.auth.updateUser({ password })`
 
-**Configuración requerida en Supabase:** agregar `https://crm.altoalcance.cl/nueva-contrasena` en **Authentication → URL Configuration → Redirect URLs**.
+**Configuración requerida en Supabase:** agregar `https://crm.funnelflow.cl/nueva-contrasena` en **Authentication → URL Configuration → Redirect URLs**.
 
 Ambas rutas son accesibles sin autenticación — el `proxy.ts` solo bloquea `/`, `/admin/*` y `/dashboard/*` para usuarios no autenticados.
 

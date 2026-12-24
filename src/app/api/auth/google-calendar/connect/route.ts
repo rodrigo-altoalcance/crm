@@ -25,7 +25,7 @@ export async function GET(request: Request) {
   const stateData = JSON.stringify({ nonce, returnTo: safeReturnTo })
   const stateB64 = Buffer.from(stateData).toString("base64url")
 
-  const origin = process.env.NEXT_PUBLIC_SITE_URL || "https://crm.altoalcance.cl"
+  const origin = process.env.NEXT_PUBLIC_SITE_URL || "https://crm.funnelflow.cl"
   const redirectUri = `${origin}/api/auth/google-calendar/callback`
 
   const authUrl = new URL(GOOGLE_AUTH_URL)

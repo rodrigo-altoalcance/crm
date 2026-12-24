@@ -51,7 +51,7 @@ export async function POST(request: Request) {
 
   const admin = createAdminClient()
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://crm.altoalcance.cl"
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://crm.funnelflow.cl"
   const { data: linkData, error } = await admin.auth.admin.generateLink({
     type: "invite",
     email,
@@ -70,7 +70,7 @@ export async function POST(request: Request) {
     await sendInvitationEmail({
       to: email,
       inviteeName: full_name,
-      companyName: "Alto Alcance CRM",
+      companyName: "Funnel Flow",
       inviteLink: linkData.properties.action_link,
     })
   } catch (emailError) {
