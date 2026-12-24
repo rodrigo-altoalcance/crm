@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import { createClient } from "@/lib/supabase/client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -18,21 +17,23 @@ export default function RecuperarContrasenaPage() {
     e.preventDefault()
     setLoading(true)
 
-    const supabase = createClient()
-    const origin = process.env.NEXT_PUBLIC_SITE_URL || window.location.origin
-
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${origin}/nueva-contrasena`,
-    })
-
-    if (error) {
-      toast.error("No se pudo enviar el email. Revisá que el correo sea correcto.")
+    try {
+      const res = await fetch("/api/auth/password-recovery", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      })
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        toast.error(data.error || "No pudimos procesar la solicitud")
+        return
+      }
+      setSent(true)
+    } catch {
+      toast.error("Error de red")
+    } finally {
       setLoading(false)
-      return
     }
-
-    setSent(true)
-    setLoading(false)
   }
 
   return (
@@ -57,7 +58,7 @@ export default function RecuperarContrasenaPage() {
                 </svg>
               </div>
               <p className="text-sm text-slate-600">
-                Te enviamos un email a <strong>{email}</strong> con un link para restablecer tu contraseña.
+                Si <strong>{email}</strong> tiene una cuenta, recibirás un email con un link para restablecer tu contraseña.
               </p>
               <p className="text-xs text-slate-400">Revisá también la carpeta de spam.</p>
               <a href="/login" className="block text-sm text-indigo-600 hover:text-indigo-700 mt-2">

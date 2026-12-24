@@ -31,6 +31,11 @@ const INVITATION_VARIABLES = [
   { key: "{{link_invitacion}}", desc: "Enlace para aceptar la invitación y crear contraseña" },
 ]
 
+const RECOVERY_VARIABLES = [
+  { key: "{{nombre_usuario}}", desc: "Nombre de la persona que pidió recuperar su contraseña" },
+  { key: "{{link_recuperacion}}", desc: "Enlace para crear una nueva contraseña" },
+]
+
 interface EmailTemplateFormProps {
   template?: EmailTemplate
 }
@@ -44,6 +49,8 @@ export function EmailTemplateForm({ template }: EmailTemplateFormProps) {
       ? WELCOME_VARIABLES
       : templateType === "invitation"
       ? INVITATION_VARIABLES
+      : templateType === "recovery"
+      ? RECOVERY_VARIABLES
       : BILLING_VARIABLES
   const [name, setName] = useState(template?.name || "")
   const [subject, setSubject] = useState(template?.subject || "")
